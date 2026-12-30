@@ -271,10 +271,17 @@ function holdButton(id, callback) {
   el.style.webkitTouchCallout = 'none';
   el.style.touchAction = 'none';
 
+  el.addEventListener('contextmenu', e => {
+    e.preventDefault();
+  });
+
   el.addEventListener('pointerdown', e => {
     e.preventDefault();
     callback(true);
-    el.setPointerCapture(e.pointerId);
+
+    if (el.setPointerCapture) {
+      el.setPointerCapture(e.pointerId);
+    }
   });
 
   function release(e) {
