@@ -1,103 +1,363 @@
+
 <!DOCTYPE html>
 <html lang="ms">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>SABAH DRIVE 3D — Jelajah Borneo</title>
+<title>DRIVE BORNEO 2027</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#78b9e8;font-family:Arial,sans-serif;touch-action:none}
-#game{display:block;width:100%;height:100%}
-#hud{position:fixed;top:12px;left:12px;color:white;text-shadow:0 2px 5px #123;font-weight:900;z-index:2}
-#logo{font-size:clamp(18px,4vw,30px);font-style:italic;color:#fff}#logo span{color:#ffe500}
-#stats{margin-top:8px;background:#071d34bb;padding:10px 13px;border-radius:12px;line-height:1.6;font-size:14px}
-#stats b{color:#ffe500}
-#hint{position:fixed;top:12px;right:12px;background:#071d34bb;color:white;padding:9px 12px;border-radius:10px;font-size:12px}
-.controls{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 18px;z-index:3}
-.steer{display:flex;gap:12px}.btn{width:68px;height:68px;border-radius:18px;border:2px solid #ffffffaa;background:#09223acc;color:white;font-size:28px;font-weight:bold;box-shadow:0 4px 12px #0005;user-select:none}
-.pedals{display:flex;gap:10px}.pedal{width:65px;height:78px;border-radius:16px;border:2px solid #ffffffaa;background:#09223acc;color:white;font-weight:bold;font-size:12px}
-.pedal strong{display:block;font-size:25px;margin-bottom:5px}
-#start{position:fixed;inset:0;background:#06132199;display:flex;align-items:center;justify-content:center;z-index:5;color:white;text-align:center;padding:20px}
-.panel{max-width:360px;background:#061a2ae8;border:2px solid #ffdf00;border-radius:20px;padding:25px;box-shadow:0 0 30px #0007}
-.panel h1{margin:0 0 8px;color:#ffe500;font-size:30px}.panel p{line-height:1.5}
-#go{padding:14px 30px;border:0;border-radius:12px;background:#ffe500;color:#102033;font-weight:900;font-size:18px}
-@media(min-width:800px){.btn{width:82px;height:82px}.pedal{width:78px;height:90px}}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87c9ef;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;z-index:5;color:white;text-shadow:0 2px 5px #000;font-weight:bold;pointer-events:none}
+.panel{background:#071521bb;border:1px solid #ffffff55;border-radius:12px;padding:10px 14px}
+#speed{font-size:25px;color:#ffd34e}
+#location{font-size:13px}
+#controls{position:fixed;bottom:20px;left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;z-index:6}
+.group{display:flex;gap:12px;align-items:end}
+.control{width:65px;height:65px;border-radius:18px;border:2px solid #ffffff88;background:#071521cc;color:white;font-size:25px;font-weight:bold;touch-action:none}
+.control:active{background:#d69d22}
+#startScreen{position:fixed;inset:0;z-index:10;background:linear-gradient(#071521bb,#071521ee);display:flex;align-items:center;justify-content:center;text-align:center;color:white;padding:25px}
+#startBox{max-width:420px}
+#startBox h1{font-size:38px;color:#ffd34e;margin:0 0 8px}
+#startBox p{line-height:1.6;color:#ddd}
+#startBtn{background:#e5ad2c;color:#171717;border:0;border-radius:12px;padding:16px 38px;font-size:18px;font-weight:900;margin-top:18px}
+#hint{position:fixed;bottom:100px;left:0;right:0;text-align:center;color:white;font-size:12px;text-shadow:0 2px 4px black;pointer-events:none;z-index:4}
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>
-<div id="hud"><div id="logo">SABAH DRIVE <span>3D</span><br><small>JELAJAH BORNEO</small></div>
-<div id="stats">Kelajuan: <b id="speed">0</b> KM/H<br>Skor: <b id="score">0</b><br>Lokasi: <b>Sabah, Malaysia</b></div></div>
-<div id="hint">🌴 Pedalaman • Pantai • Borneo</div>
-<div class="controls">
- <div class="steer"><button class="btn" id="left">◀</button><button class="btn" id="right">▶</button></div>
- <div class="pedals"><button class="pedal" id="brake"><strong>▤</strong>BREK</button><button class="pedal" id="gas"><strong>▲</strong>MINYAK</button></div>
+
+<div id="hud">
+  <div class="panel">
+    <div id="location">📍 JALAN BORNEO</div>
+    <div id="speed">0 KM/H</div>
+  </div>
+  <div class="panel">
+    <div>JARAK</div>
+    <div id="distance">0.00 KM</div>
+  </div>
 </div>
-<div id="start"><div class="panel"><h1>SABAH DRIVE 3D</h1><h3>Jelajah Borneo</h3><p>Pandu di jalan tropika Sabah, nikmati pemandangan hutan, kampung dan laut. Tekan minyak untuk mula memandu.</p><button id="go">MULA MEMANDU</button></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
-const canvas=document.getElementById('game');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x82c8f2);scene.fog=new THREE.Fog(0x82c8f2,35,180);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,300);
-camera.position.set(0,5.5,10);camera.lookAt(0,1,0);
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;
-scene.add(new THREE.HemisphereLight(0xffffff,0x42634c,2));
-const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-10,20,10);scene.add(sun);
-const mat=(color)=>new THREE.MeshStandardMaterial({color,roughness:.8});
-const green=mat(0x287744),darkgreen=mat(0x164c31),roadmat=mat(0x30343b),lineMat=mat(0xffffff),sand=mat(0xd4c28b),seaMat=new THREE.MeshStandardMaterial({color:0x168fc4,roughness:.25});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),green);ground.rotation.x=-Math.PI/2;ground.position.y=-.15;scene.add(ground);
-const sea=new THREE.Mesh(new THREE.PlaneGeometry(500,500),seaMat);sea.rotation.x=-Math.PI/2;sea.position.set(115,-.12,-80);scene.add(sea);
-// Road strips, dashed centerline and scenery recycled down the road
-const segments=[];
-for(let i=0;i<24;i++){
- let z=-i*9;
- const road=new THREE.Mesh(new THREE.BoxGeometry(9,.12,9),roadmat);road.position.set(0,0,z);scene.add(road);
- const dash=new THREE.Mesh(new THREE.BoxGeometry(.13,.03,3),lineMat);dash.position.set(0,.08,z);scene.add(dash);
- const edge1=new THREE.Mesh(new THREE.BoxGeometry(.12,.04,9),lineMat);edge1.position.set(-4.35,.08,z);scene.add(edge1);
- const edge2=edge1.clone();edge2.position.x=4.35;scene.add(edge2);
- segments.push({road,dash,edge1,edge2,z});
+
+<div id="hint">Gunakan butang untuk memandu</div>
+
+<div id="controls">
+  <div class="group">
+    <button class="control" id="left">◀</button>
+    <button class="control" id="right">▶</button>
+  </div>
+  <div class="group">
+    <button class="control" id="brake">▼</button>
+    <button class="control" id="gas">▲</button>
+  </div>
+</div>
+
+<div id="startScreen">
+  <div id="startBox">
+    <h1>DRIVE BORNEO 2027</h1>
+    <h3>JELAJAHI BORNEO</h3>
+    <p>Alami pengalaman memandu dalam dunia 3D dengan pemandangan alam semula jadi Borneo.</p>
+    <p>🌴 Hutan tropika · ⛰️ Gunung · 🚗 Pemanduan 3D</p>
+    <button id="startBtn">MULA MEMANDU</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87c9ef);
+scene.fog = new THREE.Fog(0x87c9ef, 45, 180);
+
+const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, 0.1, 400);
+camera.position.set(0, 5.5, 10);
+camera.lookAt(0, 1, -8);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+document.body.appendChild(renderer.domElement);
+
+// LIGHTING
+scene.add(new THREE.HemisphereLight(0xdaf1ff,0x536044,2));
+
+const sun = new THREE.DirectionalLight(0xfff0cf,2.5);
+sun.position.set(-30,50,20);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024,1024);
+scene.add(sun);
+
+// MATERIALS
+const green = new THREE.MeshStandardMaterial({color:0x287c35,roughness:1});
+const darkGreen = new THREE.MeshStandardMaterial({color:0x14572b,roughness:1});
+const roadMat = new THREE.MeshStandardMaterial({color:0x30343a,roughness:0.95});
+const white = new THREE.MeshStandardMaterial({color:0xffffff});
+const yellow = new THREE.MeshStandardMaterial({color:0xffd22f});
+const trunkMat = new THREE.MeshStandardMaterial({color:0x60402a});
+
+// GROUND
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(500,500),
+  new THREE.MeshStandardMaterial({color:0x397b36,roughness:1})
+);
+ground.rotation.x=-Math.PI/2;
+ground.position.y=-0.08;
+ground.receiveShadow=true;
+scene.add(ground);
+
+// ROAD
+const road = new THREE.Mesh(new THREE.PlaneGeometry(11,400),roadMat);
+road.rotation.x=-Math.PI/2;
+road.position.set(0,0,-150);
+road.receiveShadow=true;
+scene.add(road);
+
+// ROAD EDGES
+for(const x of [-5.35,5.35]){
+ const edge=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.04,400),white);
+ edge.position.set(x,0.03,-150);
+ scene.add(edge);
 }
-function tree(x,z){
- const g=new THREE.Group();
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.7,6),mat(0x76502e));trunk.position.y=.8;g.add(trunk);
- const crown=new THREE.Mesh(new THREE.ConeGeometry(1.25,2.8,7),Math.random()>.5?green:darkgreen);crown.position.y=2.6;g.add(crown);
- g.position.set(x,0,z);scene.add(g);return g;
+
+// ROAD LANE MARKINGS
+const markings=[];
+for(let z=-340;z<30;z+=8){
+ const line=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.035,3.5),yellow);
+ line.position.set(0,0.045,z);
+ scene.add(line);
+ markings.push(line);
 }
-function house(x,z){
- const g=new THREE.Group();
- const base=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.2,1.8),mat(0x9b7651));base.position.y=1;g.add(base);
- const roof=new THREE.Mesh(new THREE.ConeGeometry(1.8,1,4),mat(0x873b28));roof.rotation.y=Math.PI/4;roof.position.y=1.9;g.add(roof);
- g.position.set(x,0,z);scene.add(g);return g;
+
+// MOUNTAINS
+function mountain(x,z,sx,sy,sz,color){
+ const mesh=new THREE.Mesh(
+  new THREE.ConeGeometry(1,1,5),
+  new THREE.MeshStandardMaterial({color,roughness:1})
+ );
+ mesh.scale.set(sx,sy,sz);
+ mesh.position.set(x,sy/2-0.1,z);
+ mesh.rotation.y=Math.random()*2;
+ scene.add(mesh);
 }
-const props=[];
-for(let i=0;i<45;i++){let z=-i*11-8;props.push(tree(-7-Math.random()*5,z),tree(7+Math.random()*5,z));if(i%5===0)props.push(house(-10,z-4));}
+for(let i=0;i<30;i++){
+ const side=i%2===0?-1:1;
+ mountain(side*(18+Math.random()*45),-40-i*12,
+  10+Math.random()*15,18+Math.random()*35,
+  10+Math.random()*15,
+  [0x416c43,0x547d48,0x365e43][i%3]);
+}
+
+// TREES
+const trees=[];
+function createTree(x,z,scale=1){
+ const group=new THREE.Group();
+ const trunk=new THREE.Mesh(
+  new THREE.CylinderGeometry(0.15,0.25,2.4,7),trunkMat
+ );
+ trunk.position.y=1.2;
+ trunk.castShadow=true;
+ group.add(trunk);
+
+ for(let i=0;i<3;i++){
+  const leaves=new THREE.Mesh(
+   new THREE.ConeGeometry(1.1-i*0.12,2.1,7),
+   i===1?darkGreen:green
+  );
+  leaves.position.y=2.4+i*0.65;
+  leaves.castShadow=true;
+  group.add(leaves);
+ }
+ group.position.set(x,0,z);
+ group.scale.setScalar(scale);
+ scene.add(group);
+ trees.push(group);
+}
+
+for(let i=0;i<90;i++){
+ const side=i%2===0?-1:1;
+ createTree(side*(8+Math.random()*22),-Math.random()*350,0.7+Math.random()*1.2);
+}
+
+// GRASS / ROAD SIDE OBJECTS
+for(let i=0;i<100;i++){
+ const side=i%2===0?-1:1;
+ const rock=new THREE.Mesh(
+  new THREE.DodecahedronGeometry(0.35+Math.random()*0.5,0),
+  new THREE.MeshStandardMaterial({color:0x66705b})
+ );
+ rock.position.set(side*(6+Math.random()*3),0.2,-Math.random()*350);
+ rock.castShadow=true;
+ scene.add(rock);
+}
+
+// CAR
 const car=new THREE.Group();
-const body=new THREE.Mesh(new THREE.BoxGeometry(1.8,.65,3.4),mat(0x0875ee));body.position.y=.8;car.add(body);
-const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.35,.65,1.5),mat(0x162c3e));cabin.position.set(0,1.35,-.25);car.add(cabin);
-const hood=new THREE.Mesh(new THREE.BoxGeometry(1.6,.18,1),mat(0x0860c5));hood.position.set(0,1.08,1.05);car.add(hood);
-for(let x of [-.95,.95])for(let z of [-1.1,1.1]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,16),mat(0x111111));w.rotation.z=Math.PI/2;w.position.set(x,.42,z);car.add(w);}
-car.position.set(0,0,3);scene.add(car);
-let speed=0,score=0,steer=0,gas=false,brake=false,started=false;
-const speedEl=document.getElementById('speed'),scoreEl=document.getElementById('score');
-function hold(id,fn){let e=document.getElementById(id);e.addEventListener('pointerdown',ev=>{ev.preventDefault();fn(true)});['pointerup','pointercancel','pointerleave'].forEach(t=>e.addEventListener(t,()=>fn(false)));}
-hold('left',v=>steer=v?-1:0);hold('right',v=>steer=v?1:0);hold('gas',v=>gas=v);hold('brake',v=>brake=v);
-document.getElementById('go').onclick=()=>{started=true;document.getElementById('start').style.display='none';gas=true};
-addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')steer=-1;if(e.key==='ArrowRight'||e.key==='d')steer=1;if(e.key==='ArrowUp'||e.key==='w')gas=true;if(e.key==='ArrowDown'||e.key==='s')brake=true});
-addEventListener('keyup',e=>{if(['ArrowLeft','a','ArrowRight','d'].includes(e.key))steer=0;if(['ArrowUp','w'].includes(e.key))gas=false;if(['ArrowDown','s'].includes(e.key))brake=false});
+scene.add(car);
+
+const paint=new THREE.MeshStandardMaterial({
+ color:0xe5bd26,metalness:0.55,roughness:0.28
+});
+const glass=new THREE.MeshStandardMaterial({
+ color:0x172c3d,metalness:0.3,roughness:0.15
+});
+const rubber=new THREE.MeshStandardMaterial({color:0x151515,roughness:0.9});
+const rim=new THREE.MeshStandardMaterial({color:0xbfc5ca,metalness:0.8,roughness:0.25});
+
+// BODY
+function part(parent,geo,mat,x,y,z){
+ const m=new THREE.Mesh(geo,mat);
+ m.position.set(x,y,z);
+ m.castShadow=true;
+ m.receiveShadow=true;
+ parent.add(m);
+ return m;
+}
+
+part(car,new THREE.BoxGeometry(1.9,0.55,3.5),paint,0,0.65,0);
+part(car,new THREE.BoxGeometry(1.55,0.8,1.75),paint,0,1.25,-0.25);
+part(car,new THREE.BoxGeometry(1.48,0.58,1.55),glass,0,1.32,-0.27);
+
+// FRONT / REAR DETAILS
+part(car,new THREE.BoxGeometry(1.65,0.16,0.12),rubber,0,0.48,-1.78);
+part(car,new THREE.BoxGeometry(1.65,0.16,0.12),rubber,0,0.48,1.78);
+
+for(const x of [-0.65,0.65]){
+ part(car,new THREE.BoxGeometry(0.35,0.18,0.08),white,x,0.78,-1.79);
+ part(car,new THREE.BoxGeometry(0.35,0.18,0.08),
+  new THREE.MeshStandardMaterial({color:0xd51c16}),x,0.78,1.79);
+}
+
+// WINDOWS
+part(car,new THREE.BoxGeometry(1.42,0.42,0.08),glass,0,1.35,-1.15);
+part(car,new THREE.BoxGeometry(1.42,0.42,0.08),glass,0,1.35,0.68);
+
+// WHEELS
+const wheels=[];
+for(const x of [-1,1]){
+ for(const z of [-1.15,1.15]){
+  const wheel=new THREE.Group();
+  wheel.position.set(x,0.43,z);
+  car.add(wheel);
+  const tire=part(wheel,new THREE.CylinderGeometry(0.4,0.4,0.25,20),rubber,0,0,0);
+  tire.rotation.z=Math.PI/2;
+  const hub=part(wheel,new THREE.CylinderGeometry(0.22,0.22,0.27,16),rim,0,0,0);
+  hub.rotation.z=Math.PI/2;
+  wheels.push(wheel);
+ }
+}
+car.position.set(0,0,2);
+
+// STATE
+let speed=0;
+let distance=0;
+let steering=0;
+let gas=false;
+let brake=false;
+let left=false;
+let right=false;
+let playing=false;
+
+const speedEl=document.getElementById('speed');
+const distanceEl=document.getElementById('distance');
+
+function holdButton(id,callback){
+ const el=document.getElementById(id);
+ el.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  callback(true);
+ });
+ ['pointerup','pointercancel','pointerleave'].forEach(event=>{
+  el.addEventListener(event,e=>{
+   callback(false);
+  });
+ });
+}
+
+holdButton('gas',v=>gas=v);
+holdButton('brake',v=>brake=v);
+holdButton('left',v=>left=v);
+holdButton('right',v=>right=v);
+
+document.getElementById('startBtn').onclick=()=>{
+ playing=true;
+ document.getElementById('startScreen').style.display='none';
+};
+
+// KEYBOARD
+addEventListener('keydown',e=>{
+ if(e.key==='ArrowUp'||e.key==='w')gas=true;
+ if(e.key==='ArrowDown'||e.key==='s')brake=true;
+ if(e.key==='ArrowLeft'||e.key==='a')left=true;
+ if(e.key==='ArrowRight'||e.key==='d')right=true;
+});
+addEventListener('keyup',e=>{
+ if(e.key==='ArrowUp'||e.key==='w')gas=false;
+ if(e.key==='ArrowDown'||e.key==='s')brake=false;
+ if(e.key==='ArrowLeft'||e.key==='a')left=false;
+ if(e.key==='ArrowRight'||e.key==='d')right=false;
+});
+
+// GAME LOOP
+const clock=new THREE.Clock();
+
 function animate(){
  requestAnimationFrame(animate);
- if(started){speed=Math.min(145,speed+(gas?0.55:0)-(brake?1.5:0)-(!gas&&!brake?.12:0));speed=Math.max(0,speed);
- car.position.x+=steer*.12*(speed/35);car.position.x=Math.max(-3.1,Math.min(3.1,car.position.x));car.rotation.z=-steer*.06;
- const move=speed*.045;
- segments.forEach(s=>{s.z+=move;if(s.z>12)s.z-=216;s.road.position.z=s.z;s.dash.position.z=s.z;s.edge1.position.z=s.z;s.edge2.position.z=s.z;});
- props.forEach(p=>{p.position.z+=move;if(p.position.z>12)p.position.z-=500;});
- score+=Math.floor(speed/10);speedEl.textContent=Math.floor(speed);scoreEl.textContent=score;
+ const dt=Math.min(clock.getDelta(),0.04);
+
+ if(playing){
+  if(gas) speed=Math.min(speed+35*dt,180);
+  else speed=Math.max(speed-10*dt,0);
+
+  if(brake) speed=Math.max(speed-85*dt,0);
+
+  let steerInput=(right?1:0)-(left?1:0);
+  steering=THREE.MathUtils.lerp(steering,steerInput,dt*5);
+
+  car.position.x+=steering*speed*0.009*dt*10;
+  car.position.x=THREE.MathUtils.clamp(car.position.x,-4,4);
+  car.rotation.z=-steering*0.09;
+  car.rotation.y=-steering*0.08;
+
+  const movement=speed*dt*0.12;
+  distance+=movement/1000;
+
+  // MOVE ROAD LINES
+  markings.forEach(line=>{
+   line.position.z+=movement;
+   if(line.position.z>8)line.position.z-=368;
+  });
+
+  // MOVE TREES
+  trees.forEach(tree=>{
+   tree.position.z+=movement;
+   if(tree.position.z>12){
+    tree.position.z=-340-Math.random()*20;
+   }
+  });
+
+  wheels.forEach(w=>w.rotation.x-=speed*dt*0.08);
+
+  speedEl.textContent=Math.round(speed)+' KM/H';
+  distanceEl.textContent=distance.toFixed(2)+' KM';
  }
- camera.position.x+=(car.position.x*.45-camera.position.x)*.04;camera.lookAt(car.position.x*.35,1,-5);
+
+ // CAMERA FOLLOW
+ camera.position.x=THREE.MathUtils.lerp(camera.position.x,car.position.x*0.55,0.06);
+ camera.lookAt(car.position.x*0.35,0.8,-8);
+
  renderer.render(scene,camera);
 }
 animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+
+// RESIZE
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
 </script>
 </body>
 </html>
