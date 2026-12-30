@@ -263,23 +263,34 @@ let playing=false;
 const speedEl=document.getElementById('speed');
 const distanceEl=document.getElementById('distance');
 
-function holdButton(id,callback){
- const el=document.getElementById(id);
- el.addEventListener('pointerdown',e=>{
-  e.preventDefault();
-  callback(true);
- });
- ['pointerup','pointercancel','pointerleave'].forEach(event=>{
-  el.addEventListener(event,e=>{
-   callback(false);
+function holdButton(id, callback) {
+  const el = document.getElementById(id);
+
+  el.style.userSelect = 'none';
+  el.style.webkitUserSelect = 'none';
+  el.style.webkitTouchCallout = 'none';
+  el.style.touchAction = 'none';
+
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    callback(true);
+    el.setPointerCapture(e.pointerId);
   });
- });
+
+  function release(e) {
+    e.preventDefault();
+    callback(false);
+  }
+
+  el.addEventListener('pointerup', release);
+  el.addEventListener('pointercancel', release);
+  el.addEventListener('lostpointercapture', () => callback(false));
 }
 
-holdButton('gas',v=>gas=v);
-holdButton('brake',v=>brake=v);
-holdButton('left',v=>left=v);
-holdButton('right',v=>right=v);
+holdButton('gas', v => gas = v);
+holdButton('brake', v => brake = v);
+holdButton('left', v => left = v);
+holdButton('right', v => right = v);
 
 document.getElementById('startBtn').onclick=()=>{
  playing=true;
